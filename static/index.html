@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniTutor | Adaptive STEM Socratic AI Learning Platform</title>
+    <meta name="description" content="OmniTutor is a real-time, AI-powered Socratic tutoring and adaptive STEM learning workbench.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- KaTeX Math CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Top Global Header -->
+    <header class="app-header">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i class="fa-solid fa-atom"></i>
+            </div>
+            <div class="logo-text">
+                <h1>OmniTutor</h1>
+                <span class="logo-badge">STEM Socratic AI v1.5</span>
+            </div>
+        </div>
+
+        <div class="header-nav-tabs">
+            <button class="nav-btn active" id="btn-student-view" onclick="switchView('student')">
+                <i class="fa-solid fa-user-graduate"></i> Student Workbench
+            </button>
+            <button class="nav-btn" id="btn-educator-view" onclick="switchView('educator')">
+                <i class="fa-solid fa-chart-line"></i> Educator Analytics
+            </button>
+        </div>
+
+        <div class="header-status">
+            <div class="ai-status-pill" onclick="openAiModal()">
+                <span class="pulse-dot"></span>
+                <span id="ai-model-label">Gemini 1.5 Flash (Socratic)</span>
+                <i class="fa-solid fa-sliders"></i>
+            </div>
+            <div class="user-avatar">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Student Profile">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-content">
+        
+        <!-- ==================== STUDENT WORKSPACE ==================== -->
+        <section id="view-student" class="view-section active">
+            
+            <!-- Top Subject Selector Bar -->
+            <div class="subject-bar">
+                <div class="subject-pills" id="subject-selector">
+                    <!-- Populated dynamically -->
+                </div>
+                <div class="problem-meta-pill" id="problem-difficulty-badge">
+                    <i class="fa-solid fa-signal"></i> <span id="diff-text">Medium</span>
+                </div>
+            </div>
+
+            <div class="workspace-grid">
+                
+                <!-- Left Column: Problem & Interactive Editor -->
+                <div class="left-workspace">
+                    
+                    <!-- Problem Card -->
+                    <div class="glass-card problem-card">
+                        <div class="card-header">
+                            <div class="title-wrap">
+                                <span class="sub-category" id="prob-topic">Calculus</span>
+                                <h2 id="prob-title">Loading Problem...</h2>
+                            </div>
+                            <button class="icon-btn" onclick="toggleHintTray()" title="Toggle Theorem Notes">
+                                <i class="fa-solid fa-lightbulb"></i>
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div id="problem-statement-box" class="math-statement">
+                                Loading problem statement...
+                            </div>
+                            <div id="theorem-tray" class="theorem-box hidden">
+                                <i class="fa-solid fa-book-bookmark"></i>
+                                <strong>Theorem Notes:</strong> <span id="theorem-text">Chain Rule: d/dx [f(g(x))] = f'(g(x)) * g'(x)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Code / Derivation Canvas -->
+                    <div class="glass-card editor-card">
+                        <div class="editor-header">
+                            <div class="tab-group">
+                                <button class="tab-btn active" id="tab-code-btn" onclick="switchEditorTab('code')">
+                                    <i class="fa-solid fa-code"></i> Python Solution Sandbox
+                                </button>
+                                <button class="tab-btn" id="tab-math-btn" onclick="switchEditorTab('math')">
+                                    <i class="fa-solid fa-square-root-variable"></i> LaTeX Step Derivation
+                                </button>
+                            </div>
+                            <div class="editor-actions">
+                                <button class="action-btn secondary" onclick="resetEditor()">
+                                    <i class="fa-solid fa-rotate-left"></i> Reset
+                                </button>
+                                <button class="action-btn primary" onclick="checkIntermediateStep()">
+                                    <i class="fa-solid fa-microscope"></i> Inspect Step Logic
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Code Editor View -->
+                        <div id="editor-code-container" class="editor-view active">
+                            <textarea id="code-input" class="code-textarea" spellcheck="false"></textarea>
+                        </div>
+
+                        <!-- Math Derivation View -->
+                        <div id="editor-math-container" class="editor-view">
+                            <textarea id="math-input" class="math-textarea" placeholder="Type step LaTeX, e.g. f'(x) = (6x + 5) * cos(3x^2 + 5x)" oninput="renderMathPreview()"></textarea>
+                            <div class="math-preview-pane">
+                                <div class="preview-label">Live Rendered Math Step:</div>
+                                <div id="math-live-preview" class="katex-preview">\( f'(x) = \dots \)</div>
+                            </div>
+                        </div>
+
+                        <!-- Diagnostic Output Banner -->
+                        <div id="diagnostic-banner" class="diagnostic-box hidden">
+                            <div class="diag-icon" id="diag-icon"><i class="fa-solid fa-circle-info"></i></div>
+                            <div class="diag-content">
+                                <h4 id="diag-title">Step Diagnostics</h4>
+                                <p id="diag-msg">Message here...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Knowledge Mastery Radar Widget -->
+                    <div class="glass-card mastery-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-pie"></i> Your Knowledge Mastery Profile</h3>
+                            <span class="small-text">Updated real-time via Socratic telemetry</span>
+                        </div>
+                        <div class="mastery-grid">
+                            <div class="chart-wrapper">
+                                <canvas id="masteryRadarChart"></canvas>
+                            </div>
+                            <div class="mastery-list" id="mastery-bars">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Right Column: Socratic AI Tutor Sidecar -->
+                <div class="right-workspace">
+                    <div class="glass-card chat-sidecar">
+                        <div class="chat-header">
+                            <div class="ai-bot-info">
+                                <div class="ai-avatar">
+                                    <i class="fa-solid fa-brain"></i>
+                                </div>
+                                <div>
+                                    <h3>Socratic AI Assistant</h3>
+                                    <span class="ai-subtext"><i class="fa-solid fa-bolt"></i> Low-Latency Socratic Engine</span>
+                                </div>
+                            </div>
+                            <div class="hint-tier-pill" id="hint-tier-indicator">
+                                Tier 1: Nudge
+                            </div>
+                        </div>
+
+                        <!-- Chat Messages Container -->
+                        <div class="chat-messages" id="chat-messages">
+                            <!-- Populated dynamically -->
+                        </div>
+
+                        <!-- Quick Socratic Prompts -->
+                        <div class="quick-prompts">
+                            <button class="prompt-chip" onclick="sendQuickPrompt('Give me a Socratic hint')">
+                                💡 Need a Hint
+                            </button>
+                            <button class="prompt-chip" onclick="sendQuickPrompt('Where is my mistake?')">
+                                🔍 Spot My Error
+                            </button>
+                            <button class="prompt-chip" onclick="sendQuickPrompt('Explain concept simply')">
+                                📖 Explain Concept
+                            </button>
+                        </div>
+
+                        <!-- Chat Input Form -->
+                        <form class="chat-input-box" onsubmit="handleChatSubmit(event)">
+                            <input type="text" id="chat-input" placeholder="Ask your Socratic tutor or explain your thought process..." autocomplete="off">
+                            <button type="submit" class="send-btn" id="send-btn">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== EDUCATOR DASHBOARD ==================== -->
+        <section id="view-educator" class="view-section">
+            
+            <div class="educator-header-banner">
+                <div>
+                    <h2><i class="fa-solid fa-chalkboard-user"></i> Educator & TA Cohort Misconception Dashboard</h2>
+                    <p>Real-time analytics aggregating student Socratic interaction telemetry across 142 enrolled STEM students.</p>
+                </div>
+                <button class="action-btn primary" onclick="generateTaReport()">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Office Hours AI Briefing
+                </button>
+            </div>
+
+            <!-- Metric Cards Row -->
+            <div class="metrics-row">
+                <div class="glass-card metric-card">
+                    <div class="metric-icon blue"><i class="fa-solid fa-users"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-val" id="metric-total-students">142</span>
+                        <span class="metric-lbl">Total Enrolled Students</span>
+                    </div>
+                </div>
+                <div class="glass-card metric-card">
+                    <div class="metric-icon green"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-val" id="metric-active-today">89</span>
+                        <span class="metric-lbl">Active Today</span>
+                    </div>
+                </div>
+                <div class="glass-card metric-card">
+                    <div class="metric-icon purple"><i class="fa-solid fa-thumbs-up"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-val" id="metric-helpfulness">91.4%</span>
+                        <span class="metric-lbl">AI Helpfulness Score</span>
+                    </div>
+                </div>
+                <div class="glass-card metric-card">
+                    <div class="metric-icon orange"><i class="fa-solid fa-clock"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-val">0.32s</span>
+                        <span class="metric-lbl">Avg Socratic Response Latency</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts & At-Risk Row -->
+            <div class="educator-grid">
+                
+                <!-- Left: Cohort Struggle Radar Chart -->
+                <div class="glass-card edu-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-chart-bar"></i> Cohort Struggle Topics (Error Rate %)</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container-large">
+                            <canvas id="struggleBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Flagged At-Risk Students -->
+                <div class="glass-card edu-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-triangle-exclamation"></i> Flagged Students Needing TA Outreach</h3>
+                        <span class="badge-tag red">High Priority</span>
+                    </div>
+                    <div class="card-body">
+                        <table class="risk-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Struggle Topic</th>
+                                    <th>Attempts</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="at-risk-table-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- AI Office Hours Briefing Modal / Card Container -->
+            <div id="ta-report-container" class="glass-card report-card hidden">
+                <div class="card-header">
+                    <h3><i class="fa-solid fa-robot"></i> Generated AI TA Office Hours Briefing</h3>
+                    <button class="icon-btn" onclick="closeTaReport()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="card-body markdown-body" id="ta-report-body">
+                    <!-- Report content -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- AI Settings Modal -->
+    <div id="ai-settings-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-sliders"></i> AI Engine Configuration</h3>
+                <button class="icon-btn" onclick="closeAiModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p>OmniTutor uses low-latency Socratic streaming models on Google Cloud Vertex AI.</p>
+                <div class="form-group">
+                    <label>Active Engine:</label>
+                    <select id="model-select" class="form-select">
+                        <option value="gemini-1.5-flash">Vertex AI Gemini 1.5 Flash (Recommended - <0.5s Latency)</option>
+                        <option value="gemini-1.5-pro">Vertex AI Gemini 1.5 Pro (Deep Reasoning - 1.2s Latency)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Optional Google Gemini API Key:</label>
+                    <input type="password" id="gemini-api-key" class="form-input" placeholder="AIzaSy... (Leave empty to use high-speed Socratic simulator)">
+                    <small>If provided, queries will route directly to live Vertex AI / Gemini API.</small>
+                </div>
+                <div class="modal-actions">
+                    <button class="action-btn secondary" onclick="closeAiModal()">Cancel</button>
+                    <button class="action-btn primary" onclick="saveAiSettings()">Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>
